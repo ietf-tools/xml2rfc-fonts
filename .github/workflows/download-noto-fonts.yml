@@ -45,6 +45,16 @@ jobs:
           mv NotoEmoji*.ttf noto/
           mv OFL.txt  noto/LICENSE-noto-emoji
 
+      - name: Clone noto-color-emoji fonts repository
+        run: |
+          wget https://github.com/google/fonts/raw/main/ofl/notocoloremoji/NotoColorEmoji-Regular.ttf
+          wget https://github.com/google/fonts/raw/main/ofl/notocoloremoji/OFL.txt
+
+      - name: Copy license file and noto-color-emoji TTF fonts
+        run: |
+          mv NotoColorEmoji*.ttf noto/
+          mv OFL.txt  noto/LICENSE-noto-color-emoji
+
       - name: Check for changes
         id: git-check
         run: |
