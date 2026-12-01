@@ -22,7 +22,7 @@ jobs:
       - name: Copy license file and RobotoMono TTF fonts
         run: |
           cp RobotoMono/fonts/ttf/*.ttf roboto_mono/
-          cp RobotoMono/OFL.txt roboto_mono/LICENSE.txt
+          cp RobotoMono/OFL.txt roboto_mono/LICENSE
           rm -rf RobotoMono
 
       - name: Check for changes
