@@ -2,6 +2,23 @@ name: Download Noto fonts
 
 on:
   workflow_dispatch:
+    inputs:
+      noto:
+        description: 'Noto fonts (notofonts.github.io)'
+        type: boolean
+        default: true
+      noto-cjk:
+        description: 'Noto CJK fonts'
+        type: boolean
+        default: true
+      noto-emoji:
+        description: 'Noto Emoji font'
+        type: boolean
+        default: true
+      noto-color-emoji:
+        description: 'Noto Color Emoji font'
+        type: boolean
+        default: true
 
 jobs:
   clone_and_commit:
@@ -10,50 +27,86 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Clone noto fonts repository
+      - name: Select font types
+        env:
+          NOTO: ${{ inputs.noto }}
+          NOTO_CJK: ${{ inputs.noto-cjk }}
+          NOTO_EMOJI: ${{ inputs.noto-emoji }}
+          NOTO_COLOR_EMOJI: ${{ inputs.noto-color-emoji }}
+        run: |
+          selected=""
+          [[ "$NOTO" == "true" ]] && selected+=" noto"
+          [[ "$NOTO_CJK" == "true" ]] && selected+=" noto-cjk"
+          [[ "$NOTO_EMOJI" == "true" ]] && selected+=" noto-emoji"
+          [[ "$NOTO_COLOR_EMOJI" == "true" ]] && selected+=" noto-color-emoji"
+          selected="${selected# }"
+          if [[ -z "$selected" ]]; then
+            echo "::error::Select at least one font type to update."
+            exit 1
+          fi
+          echo "Updating: $selected"
+          echo "SELECTED=$selected" >> $GITHUB_ENV
+
+      - name: Remove existing fonts of the selected types
+        run: |
+          shopt -s extglob nullglob
+          mkdir -p noto
+
+          # Font type each file in noto/ belongs to. Files of the "keep" type
+          # are never removed by this workflow.
+          font_type() {
+            case "$1" in
+              LICENSE-math) echo keep ;;
+              LICENSE) echo noto ;;
+              LICENSE-noto-cjk*) echo noto-cjk ;;
+              LICENSE-noto-emoji) echo noto-emoji ;;
+              LICENSE-noto-color-emoji) echo noto-color-emoji ;;
+              NotoColorEmoji*) echo noto-color-emoji ;;
+              NotoEmoji*) echo noto-emoji ;;
+              *CJK*|Noto@(Sans|Serif)@(HK|JP|KR|SC|TC)[-[]*) echo noto-cjk ;;
+              *.ttf|*.otf) echo noto ;;
+              *) echo keep ;;
+            esac
+          }
+
+          for path in noto/*; do
+            type="$(font_type "$(basename "$path")")"
+            if [[ " $SELECTED " == *" $type "* ]]; then
+              rm -f "$path"
+            fi
+          done
+
+      - name: Download Noto fonts
+        if: inputs.noto
         run: |
           git clone --depth 1 https://github.com/notofonts/notofonts.github.io.git
-
-      - name: Recreate noto fonts directory
-        run: |
-          rm -rf noto
-          mkdir noto
-
-      - name: Copy license file and unhinted fonts
-        run: |
           cp notofonts.github.io/fonts/LICENSE noto/
           cp notofonts.github.io/fonts/*/unhinted/ttf/*.ttf noto/
           rm -rf notofonts.github.io
 
-      - name: Clone noto-cjk fonts repository
+      - name: Download Noto CJK fonts
+        if: inputs.noto-cjk
         run: |
           git clone --depth 1 https://github.com/notofonts/noto-cjk.git
-
-      - name: Copy license file and noto-cjk TTF fonts
-        run: |
           cp noto-cjk/google-fonts/*.ttf noto/
           cp noto-cjk/Serif/LICENSE noto/LICENSE-noto-cjk
           rm -rf noto-cjk
 
-      - name: Clone noto-emoji fonts repository
+      - name: Download Noto Emoji font
+        if: inputs.noto-emoji
         run: |
           wget https://github.com/google/fonts/raw/main/ofl/notoemoji/NotoEmoji%5Bwght%5D.ttf
           wget https://github.com/google/fonts/raw/main/ofl/notoemoji/OFL.txt
-
-      - name: Copy license file and noto-emoji TTF fonts
-        run: |
           mv NotoEmoji*.ttf noto/
-          mv OFL.txt  noto/LICENSE-noto-emoji
+          mv OFL.txt noto/LICENSE-noto-emoji
 
-      - name: Clone noto-color-emoji fonts repository
+      - name: Download Noto Color Emoji font
+        if: inputs.noto-color-emoji
         run: |
           wget https://github.com/google/fonts/raw/main/ofl/notocoloremoji/NotoColorEmoji-Regular.ttf
           wget https://github.com/google/fonts/raw/main/ofl/notocoloremoji/OFL.txt
-
-      - name: Copy license file and noto-color-emoji TTF fonts
-        run: |
           mv NotoColorEmoji*.ttf noto/
-          mv OFL.txt  noto/LICENSE-noto-color-emoji
+          mv OFL.txt noto/LICENSE-noto-color-emoji
 
       - name: Check for changes
         id: git-check
@@ -68,6 +121,5 @@ jobs:
         run: |
           git config --global user.name "GitHub Actions"
           git config --global user.email "actions@github.com"
-          git commit -m "chore: Update noto fonts"
+          git commit -m "chore: Update noto fonts (${SELECTED// /, })"
           git push
-
