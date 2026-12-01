@@ -4,14 +4,13 @@ on:
   workflow_dispatch:
 
 jobs:
-  downlaod_and_commit:
+  download_and_commit:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
-
-      - name: Recreate noto fonts directory
+      - name: Recreate RobotoMono fonts directory
         run: |
           rm -rf roboto_mono
           mkdir roboto_mono
@@ -23,7 +22,7 @@ jobs:
       - name: Copy license file and RobotoMono TTF fonts
         run: |
           cp RobotoMono/fonts/ttf/*.ttf roboto_mono/
-          cp RobotoMono/OFL.txt roboto_mono/LICENSE.txt
+          cp RobotoMono/OFL.txt roboto_mono/LICENSE
           rm -rf RobotoMono
 
       - name: Check for changes
